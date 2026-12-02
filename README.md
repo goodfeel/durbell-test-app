@@ -31,3 +31,9 @@ npm test
 ```
 
 ตั้งค่า `DATABASE_PATH`, `PORT`, `WEB_ORIGIN` สำหรับ API และ `API_URL` สำหรับ Next.js ได้ผ่าน environment variables
+
+## การนำขึ้น Vercel
+
+ไฟล์ `vercel.json` ที่ root กำหนดให้ build Next.js ใน `apps/web` และใช้ผลลัพธ์ที่ `apps/web/.next` เพื่อแก้ปัญหา Vercel หาโฟลเดอร์ `public` ไม่พบ
+
+Vercel จะรันเฉพาะหน้าเว็บ ไม่ได้รัน NestJS จาก `apps/api` ในโปรเจกต์เดียวกัน ต้องนำ API ไปไว้บนเซิร์ฟเวอร์ที่มีดิสก์ถาวรสำหรับ SQLite แล้วตั้งค่า `API_URL` ใน Vercel เป็น URL ของ API นั้นก่อน build ใหม่ ไฟล์ SQLite ใน Vercel Functions ไม่เหมาะสำหรับเก็บออเดอร์ เพราะพื้นที่เขียนได้เป็นเพียงพื้นที่ชั่วคราว
