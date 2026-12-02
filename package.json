@@ -1,0 +1,13 @@
+{
+  "name": "wholesale-order-desk",
+  "private": true,
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "dev": "concurrently -k \"npm run dev -w api\" \"npm run dev -w web\"",
+    "build": "npm run build -w api && npm run build -w web",
+    "test": "npm run build -w api && npm run test -w api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
