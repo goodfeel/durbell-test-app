@@ -19,8 +19,9 @@ const statusLabel: Record<Status, string> = { pending_stock: 'รอสต็อ
 
 async function api<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`/api${path}`, { ...options, headers: { 'Content-Type': 'application/json', ...options?.headers }, cache: 'no-store' });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(Array.isArray(data.message) ? data.message.join(', ') : data.message || 'ไม่สามารถดำเนินการได้');
+  const data = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(Array.isArray(data?.message) ? data.message.join(', ') : data?.message || 'ไม่สามารถดำเนินการได้');
+  if (data === null) throw new Error('API ตอบกลับไม่ถูกต้อง');
   return data as T;
 }
 
@@ -89,12 +90,12 @@ export default function Dashboard() {
     </aside>
 
     <div className="main-area">
-      <header className="topbar"><button className="mobile-menu icon-button" onClick={() => setMobileNav(!mobileNav)} aria-label="เปิดเมนู"><Menu size={22} /></button><div className="breadcrumb">ระบบจัดการค้าส่ง <span>/</span> <strong>{title[tab]}</strong></div><div className="topbar-right"><span className="live-dot" /> ระบบพร้อมใช้งาน <button className="icon-button refresh" onClick={() => void reload()} aria-label="โหลดข้อมูลใหม่"><RefreshCw size={17} /></button></div></header>
+      <header className="topbar"><button className="mobile-menu icon-button" onClick={() => setMobileNav(!mobileNav)} aria-label="เปิดเมนู"><Menu size={22} /></button><div className="breadcrumb">ระบบจัดการค้าส่ง <span>/</span> <strong>{title[tab]}</strong></div><div className="topbar-right"><span className={`live-dot ${error ? 'offline' : ''}`} /> {error ? 'เชื่อมต่อ API ไม่ได้' : 'ระบบพร้อมใช้งาน'} <button className="icon-button refresh" onClick={() => void reload()} aria-label="โหลดข้อมูลใหม่"><RefreshCw size={17} /></button></div></header>
       <main className="content">
-        {error && <div className="error-banner"><span>{error} กรุณาเปิด API ที่พอร์ต 4000</span><button onClick={() => void reload()}>ลองใหม่</button></div>}
-        <div className="page-heading"><div><div className="eyebrow">WHOLESALE OPERATIONS</div><h1>{title[tab]}</h1><p>{tab === 'overview' ? 'ติดตามออเดอร์และสต็อกทั้งหมดในที่เดียว' : tab === 'orders' ? 'จัดการรายการสั่งซื้อและสถานะการหยิบสินค้า' : tab === 'products' ? 'ดูจำนวนพร้อมขายและปรับสต็อกสินค้า' : 'ข้อมูลร้านค้าและที่อยู่จัดส่ง'}</p></div><button className="primary-button" onClick={() => setShowNewOrder(true)}><Plus size={18} /> รับออเดอร์ใหม่</button></div>
+        {error && <div className="error-banner" role="alert"><span>ไม่สามารถโหลดข้อมูลจาก API: {error}</span><button onClick={() => void reload()}>ลองใหม่</button></div>}
+        <div className="page-heading"><div><div className="eyebrow">WHOLESALE OPERATIONS</div><h1>{title[tab]}</h1><p>{tab === 'overview' ? 'ติดตามออเดอร์และสต็อกทั้งหมดในที่เดียว' : tab === 'orders' ? 'จัดการรายการสั่งซื้อและสถานะการหยิบสินค้า' : tab === 'products' ? 'ดูจำนวนพร้อมขายและปรับสต็อกสินค้า' : 'ข้อมูลร้านค้าและที่อยู่จัดส่ง'}</p></div><button className="primary-button" disabled={!!error || loading} onClick={() => setShowNewOrder(true)}><Plus size={18} /> รับออเดอร์ใหม่</button></div>
 
-        {loading ? <div className="loading-state">กำลังโหลดข้อมูล...</div> : <>
+        {loading ? <div className="loading-state">กำลังโหลดข้อมูล...</div> : error ? <div className="loading-state" role="status">ยังแสดงใบสั่งของไม่ได้ กรุณาตรวจสอบการเชื่อมต่อ API แล้วกดลองใหม่</div> : <>
           {tab === 'overview' && <>
             <section className="stat-grid"><Stat icon={<ShoppingBag size={22} />} label="ออเดอร์รอสต็อก" value={stats.pending} tone="amber" note="ต้องตรวจสอบสินค้า" /><Stat icon={<ClipboardList size={22} />} label="พร้อมหยิบสินค้า" value={stats.ready} tone="green" note="ออกใบหยิบได้ทันที" /><Stat icon={<CheckCircle2 size={22} />} label="จัดส่งแล้ว" value={stats.fulfilled} tone="blue" note="ออเดอร์ที่ปิดแล้ว" /><Stat icon={<Package size={22} />} label="สต็อกต่ำ" value={stats.low_stock} tone="rose" note="พร้อมขายไม่เกิน 5 หน่วย" /></section>
             <div className="overview-grid"><section className="panel recent-panel"><div className="panel-head"><div><h2>ออเดอร์ล่าสุด</h2><p>รายการที่เข้ามาใหม่และกำลังดำเนินการ</p></div><button className="text-button" onClick={() => setTab('orders')}>ดูทั้งหมด <ArrowRight size={16} /></button></div><OrderTable orders={orders.slice(0, 6)} onOpen={openOrder} /></section><section className="panel side-panel"><div className="panel-head"><div><h2>สินค้าใกล้หมด</h2><p>จำนวนที่ยังขายได้</p></div></div>{lowProducts.length ? <div className="low-list">{lowProducts.slice(0, 5).map(p => <div className="low-row" key={p.id}><div className="product-avatar"><Package size={18} /></div><div><strong>{p.name}</strong><small>{p.sku}</small></div><span className={`stock-pill ${p.available === 0 ? 'zero' : ''}`}>{p.available} {p.unit}</span></div>)}</div> : <div className="empty-mini">สินค้าทุกตัวมีสต็อกเพียงพอ</div>}<button className="side-link" onClick={() => setTab('products')}>จัดการสต็อก <ArrowRight size={16} /></button></section></div>
